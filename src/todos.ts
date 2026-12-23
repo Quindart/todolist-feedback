@@ -19,8 +19,10 @@ export function addTodo(db: Db, title: string, now: number): Todo {
   return toTodo(db.prepare('INSERT INTO todos (title, created_at) VALUES (?, ?) RETURNING id, title, done').get(title, now));
 }
 
-export function setDone(db: Db, id: number, done: boolean): Todo | undefined {
-  const row = db.prepare('UPDATE todos SET done = ? WHERE id = ? RETURNING id, title, done').get(done ? 1 : 0, id);
+export function updateTodo(db: Db, id: number, { title, done }: { title?: string; done?: boolean }): Todo | undefined {
+  const row = db
+    .prepare('UPDATE todos SET title = coalesce(?, title), done = coalesce(?, done) WHERE id = ? RETURNING id, title, done')
+    .get(title ?? null, done === undefined ? null : Number(done), id);
   return row && toTodo(row);
 }
 

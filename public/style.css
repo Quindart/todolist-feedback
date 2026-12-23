@@ -27,10 +27,11 @@ ul { list-style: none; margin: 16px 0 0; padding: 0; }
 li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
 li label { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; margin: 0; font-weight: 400; overflow-wrap: anywhere; cursor: pointer; }
 li label span { min-width: 0; }
-li input { flex-shrink: 0; width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+li input[type=checkbox] { flex-shrink: 0; width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
 li input:checked + span { text-decoration: line-through; opacity: .6; }
 li button { padding: 0 12px; font-weight: 400; background: none; color: inherit; border: 1px solid transparent; opacity: .7; }
 li button:hover { opacity: 1; border-color: var(--line); }
+li form { flex: 1; min-width: 0; }
 #empty { margin: 16px 0 0; padding: 24px; text-align: center; border: 1px dashed var(--line); border-radius: 8px; opacity: .75; }
 #feedback button { margin-top: 16px; background: none; color: var(--accent); border: 1px solid var(--accent); }
 #result:empty, #error:empty { margin: 0; }

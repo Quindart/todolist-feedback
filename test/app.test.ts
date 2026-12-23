@@ -122,3 +122,26 @@ test('danh sách việc và phần góp ý nằm ở hai khung riêng', async (t
   const html = await (await call('GET', '/')).text();
   assert.match(html, /<section class="card"[^>]*>[\s\S]*id="add"[\s\S]*id="todos"[\s\S]*<\/section>\s*<section class="card[^"]*"[^>]*>[\s\S]*id="feedback"/);
 });
+
+test('sửa tên việc, giữ nguyên trạng thái và việc khác', async (t) => {
+  const { call } = await start(t);
+  for (const title of ['A', 'B']) await call('POST', '/api/todos', { title });
+  await call('PATCH', '/api/todos/2', { done: true });
+  const response = await call('PATCH', '/api/todos/2', { title: ' B mới ' });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { id: 2, title: 'B mới', done: true });
+  assert.deepEqual(await (await call('GET', '/api/todos')).json(), [
+    { id: 1, title: 'A', done: false },
+    { id: 2, title: 'B mới', done: true },
+  ]);
+});
+
+test('từ chối sửa với dữ liệu sai', async (t) => {
+  const { call } = await start(t);
+  await call('POST', '/api/todos', { title: 'A' });
+  for (const body of [{}, { title: ' ' }, { title: 'x'.repeat(201) }, { title: 5 }, { title: 'B', done: 'yes' }]) {
+    assert.equal((await call('PATCH', '/api/todos/1', body)).status, 400);
+  }
+  assert.equal((await call('PATCH', '/api/todos/9', { title: 'B' })).status, 404);
+  assert.deepEqual(await (await call('GET', '/api/todos')).json(), [{ id: 1, title: 'A', done: false }]);
+});

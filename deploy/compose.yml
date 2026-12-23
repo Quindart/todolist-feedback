@@ -1,7 +1,9 @@
 name: todolist
 services:
   app:
-    image: ${APP_IMAGE:-todolist:local}
+    # deployer gắn tag này cho image cần chạy
+    image: todolist:live
+    pull_policy: never
     env_file: ${APP_ENV_FILE:-/etc/todolist/app.env}
     ports: ["${APP_PORT:-3000}:3000"]
     volumes: ["data:/data"]

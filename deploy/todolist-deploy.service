@@ -1,0 +1,11 @@
+[Unit]
+Description=Deploy todolist
+After=docker.service network-online.target
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/todolist/deployer.env
+ExecStart=/opt/todolist/current/deploy/deploy.sh
+TimeoutStartSec=15min

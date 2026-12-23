@@ -25,6 +25,7 @@ COMMANDS=(
   "log-app|Log app (Ctrl+C để thoát)"
   "log-hermes|Log từng bước Hermes làm"
   "log-slack|Log tin Slack vào/ra của Hermes"
+  "log-bot|Log bot pull request"
   "log-error|50 dòng lỗi gần nhất của Hermes"
   "log-deploy|Lịch sử deploy"
   "prs|Pull request và kết quả CI"
@@ -37,7 +38,7 @@ COMMANDS=(
   "start|Bật máy ảo"
   "stop|Tắt máy ảo"
   "restart|Khởi động lại máy ảo"
-  "apply|Áp dụng key trong env/ và thay đổi đã commit ở deploy/, hermes/"
+  "apply|Áp dụng key trong env/ và thay đổi đã commit ở deploy/, hermes/, bot/"
 )
 
 run() {
@@ -60,6 +61,7 @@ run() {
     log-app) vm docker logs -f --tail 100 todolist-app-1 ;;
     log-hermes) vm tail -n 40 -f "$LOGS/agent.log" ;;
     log-slack) vm tail -n 40 -f "$LOGS/gateway.log" ;;
+    log-bot) vm docker logs -f --tail 100 pr-bot-bot-1 ;;
     log-error) vm tail -n 50 "$LOGS/errors.log" ;;
     log-deploy) vm sh -c 'journalctl -u todolist-deploy --no-pager -o short-iso | grep "deploy.sh.*Deploy" | tail -30' ;;
     prs) gh pr list -R "$REPO" --state all -L 10; echo; gh run list -R "$REPO" -L 5 ;;

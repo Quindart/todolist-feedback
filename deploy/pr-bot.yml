@@ -1,0 +1,25 @@
+# Bot pull request trong Slack. Key nằm ngoài tầm với của Hermes: Hermes chạy bằng user khác, Docker riêng.
+name: pr-bot
+services:
+  bot:
+    image: node:24-slim
+    command: [node, /bot/main.ts]
+    # Chạy bằng root của container vì file key chỉ root đọc được. Container chỉ đọc và không có quyền đặc biệt nào.
+    env_file: /etc/todolist/pr-bot.env
+    environment:
+      GITHUB_APP_PRIVATE_KEY_PATH: /run/secrets/github-app
+      STATE_FILE: /data/cards.json
+    volumes:
+      - /opt/todolist/current/bot:/bot:ro
+      - /etc/todolist/pr-bot.pem:/run/secrets/github-app:ro
+      - data:/data
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: "3" }
+volumes:
+  data:

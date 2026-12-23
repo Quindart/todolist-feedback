@@ -16,6 +16,7 @@ export interface PullRequest {
   changed_files: number;
   user: { login: string };
   head: { ref: string; sha: string };
+  base: { ref: string };
 }
 
 export type Ci = 'pending' | 'success' | 'failure';

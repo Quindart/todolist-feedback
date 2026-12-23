@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Luồng feedback tới deploy</title>
+<meta name="claude:search" content="Sơ đồ tương tác của luồng tự động: feedback trên todolist, báo Slack, Hermes sửa code, mở PR, CI/CD và deploy về máy ảo. Bấm vào từng bước để xem đầu vào, đầu ra, chi tiết kỹ thuật và cách xử lý lỗi. Ba làn Slack, máy ảo, GitHub với màu xanh cobalt. Còn gọi là swimlane, flowchart, workflow diagram.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#0b0d14,#eef1fb);--soft:light-dark(#4a5064,#aab2cc);--zone:light-dark(#eef2ff,#141a30);--node:light-dark(#fff,#1e2643);--line:light-dark(#0b0d14,#c3cbe6);--cobalt:#1240e0;--link:light-dark(#1240e0,#93a9ff);--bad:light-dark(#b3261e,#ff9c92)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.lane{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.1;margin:0}
+header{background:var(--cobalt);color:#fff;padding:28px max(5vw,16px)}
+header>div,main{max-width:1240px;margin:auto}
+h1{font-size:clamp(32px,4.5vw,46px);text-wrap:balance}
+header p{margin:10px 0 0;max-width:66ch}
+main{padding:24px 16px 56px}
+#wrap{display:grid;gap:28px}
+#map{position:relative;isolation:isolate}
+#zones,.row,#lanes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#zones{position:absolute;inset:0;z-index:-2}#zones i{background:var(--zone);border-radius:8px}
+#wires{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;overflow:visible}
+#wires text{font:13px Inter,sans-serif;fill:var(--soft);paint-order:stroke;stroke:var(--zone);stroke-width:5px;stroke-linejoin:round}
+.lane{padding:16px 8px 0;text-align:center;font-size:18px}
+.lane small{display:block;font:13px/1.35 Inter,sans-serif;color:var(--soft);margin-top:5px}
+.row{padding-top:46px}#lanes+.row{padding-top:22px}#steps{padding-bottom:20px}
+.row button{margin:0 7px;padding:10px;min-height:60px;text-align:left;border:1.5px solid var(--line);border-radius:7px;background:var(--node);color:var(--ink);font:600 15px/1.25 Inter,sans-serif;cursor:pointer}
+.row button small{display:block;font-weight:400;font-size:13px;margin-top:4px;color:var(--soft)}
+.row button.man{background:var(--cobalt);border-color:var(--cobalt);color:#fff}.row button.man small{color:#fff}
+.row button:hover{border-color:var(--link)}
+.row button[aria-pressed=true]{outline:3px solid var(--link);outline-offset:3px}
+:focus-visible{outline:3px solid var(--link);outline-offset:3px}
+#panel{background:var(--bg);border:2px solid var(--link);border-radius:8px;padding:20px}
+.row+#panel{margin:18px 0 0}
+#panel h2{font-size:26px;margin-bottom:8px}#panel p{margin:0 0 12px}
+#panel h3{font-size:16px;margin:18px 0 5px}
+#panel ul,#panel ol{margin:0;padding-left:20px}#panel li{margin:4px 0}
+.who{color:var(--soft);font-size:14px}
+.io{display:grid;grid-template-columns:1fr 1fr;gap:12px}.io div{background:var(--zone);border-radius:6px;padding:10px 12px;font-size:14px}.io b{display:block}
+pre{overflow-x:auto;background:var(--zone);border-radius:6px;padding:12px;margin:0;font:13px/1.5 ui-monospace,Menlo,monospace}
+code{font:.9em ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+.err h3{color:var(--bad)}
+nav{display:flex;justify-content:space-between;gap:8px;margin-top:20px}
+nav button{min-height:44px;padding:0 16px;border:1.5px solid var(--link);border-radius:6px;background:none;color:var(--link);font:600 15px Inter,sans-serif;cursor:pointer}nav button:disabled{opacity:.4;cursor:default}
+@media(min-width:1000px){#wrap{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}#side{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow-y:auto}main{padding-top:28px}}
+@media(max-width:560px){.lane{font-size:16px}.lane small,.row button small.d{display:none}.row button{margin:0 4px;padding:8px;font-size:13px}#panel{padding:16px}.io{grid-template-columns:1fr}}
+</style></head><body>
+<header><div><h1>Từ feedback của khách tới bản sửa đã deploy</h1><p>Bấm vào một bước để xem chi tiết. Ô xanh đậm là bước cần người thao tác, các ô còn lại chạy tự động. Đây là bản thiết kế đề xuất, chưa triển khai.</p></div></header>
+<main>
+<div id="wrap"><section id="map" aria-label="Sơ đồ các bước"><div id="zones"><i></i><i></i><i></i></div><svg id="wires" aria-hidden="true"></svg>
+<div id="steps"><div id="lanes"><div class="lane">Slack<small>Kênh #feedback</small></div><div class="lane">Máy ảo<small>Todolist, Hermes, deployer</small></div><div class="lane">GitHub<small>Repo, Actions, GHCR</small></div></div></div></section>
+<aside id="side"><article id="panel" aria-live="polite"></article></aside></div>
+</main>
+<script>{
+const $=i=>document.getElementById(i);
+// lane: 0 Slack, 1 máy ảo, 2 GitHub. edge: nhãn mũi tên đi vào bước này
+const S=[
+{id:'gui-feedback',lane:1,t:'Gửi feedback',d:'Form trên todolist',man:'Khách',who:'Khách hàng, trên trình duyệt',
+ sum:'Khách đang dùng todolist, mở form feedback và mô tả lỗi hoặc góp ý.',inp:'Nội dung khách nhập',out:'POST /api/feedback',
+ how:['Form gồm nội dung và email (không bắt buộc).','Trang tự gửi kèm URL đang mở, trình duyệt và phiên bản app để dễ tái hiện lỗi.','Server giới hạn độ dài và số lần gửi theo IP.'],
+ code:'POST /api/feedback\n{\n  "message": "Nút xoá không chạy",\n  "page": "/todos",\n  "appVersion": "a1b2c3d"\n}',
+ err:['Nội dung trống hoặc quá dài: trả 400 và báo ngay trên form.','Gửi quá nhanh: trả 429.']},
+{id:'luu-feedback',lane:1,t:'Lưu feedback',d:'SQLite, mã FB-12',e:'request',who:'Backend todolist trong máy ảo',
+ sum:'Backend lưu feedback vào database trước, rồi mới gửi Slack. Nhờ vậy Slack có lỗi thì feedback vẫn còn.',inp:'Request từ form',out:'Bản ghi FB-12, trạng thái pending',
+ how:['Kiểm tra dữ liệu và ghi vào SQLite.','Cấp mã duy nhất, ví dụ FB-12. Mã này đi xuyên suốt Slack, branch và PR.','Trả lời khách ngay, không chờ Slack.'],
+ code:'id  message               status\n12  Nút xoá không chạy    pending',
+ err:['Không ghi được database: trả 500 để khách biết mà gửi lại.']},
+{id:'bao-slack',lane:0,t:'Báo lên Slack',d:'Bot feedback đăng tin',e:'gửi tin',who:'Bot feedback, tách riêng với Hermes',
+ sum:'Một tiến trình nền lấy các feedback pending và đăng vào kênh #feedback.',inp:'Bản ghi pending',out:'Tin nhắn Slack và mã thread',
+ how:['Gọi chat.postMessage bằng bot token có quyền chat:write.','Lưu lại ts của tin nhắn để các cập nhật sau vào đúng thread.','Mặc định Hermes bỏ qua tin từ bot, nên feedback mới không tự kích hoạt agent.'],
+ code:'FB-12 · feedback mới\n"Nút xoá không chạy"\nTrang: /todos · Bản: a1b2c3d',
+ err:['Slack lỗi hoặc giới hạn tần suất: giữ pending và thử lại, giãn dần thời gian chờ.']},
+{id:'ra-lenh',lane:0,t:'Ra lệnh sửa',d:'@Hermes fix FB-12',man:'Bạn',e:'đọc tin',who:'Bạn hoặc người trong danh sách cho phép',
+ sum:'Bạn đọc feedback, thấy đáng sửa thì nhắn Hermes trong thread. Đây là chốt chặn đầu tiên của con người.',inp:'Tin feedback trong kênh',out:'Lệnh kèm mã FB-12',
+ how:['Hermes nhận tin qua Socket Mode, máy ảo không cần mở cổng ra internet.','Trong kênh, Hermes chỉ bắt đầu khi được @mention.','Ghi rõ mã FB-12: tài liệu Hermes không nói rõ agent có đọc các tin cũ trong thread hay không.'],
+ code:'@Hermes fix FB-12\n\n# cấu hình Hermes\nSLACK_ALLOWED_USERS=U01ABC2DEF3\nSLACK_ALLOWED_CHANNELS=C0FEEDBACK',
+ err:['Người ngoài danh sách ra lệnh: bị từ chối.','FB-12 đã có PR: Hermes trả link PR cũ, không tạo thêm.']},
+{id:'hermes-sua',lane:1,t:'Hermes sửa code',d:'Trong Docker sandbox',e:'@mention',who:'Hermes Agent trong máy ảo',
+ sum:'Hermes tra nội dung FB-12, tái hiện lỗi bằng test, sửa code rồi chạy lại test.',inp:'Mã FB-12 và source trên main',out:'Branch fix/FB-12 đã có commit',
+ how:['Đọc feedback qua API nội bộ chỉ cho phép đọc.','Tạo branch fix/FB-12 từ main mới nhất.','Viết test tái hiện lỗi, sửa, chạy lại toàn bộ test.','Quy trình này viết thành một skill để lần nào cũng chạy giống nhau.'],
+ code:'GET /internal/feedback/12\ngit switch -c fix/FB-12 origin/main\nnpm test\ngit push -u origin fix/FB-12',
+ sec:['Nội dung feedback là dữ liệu không tin cậy, có thể chứa câu lệnh lừa agent.','Khi dùng Docker, Hermes bỏ qua bước hỏi duyệt lệnh nguy hiểm vì coi container là ranh giới. Vì vậy container chỉ chứa token GitHub ngắn hạn và token đọc feedback.'],
+ err:['Feedback mơ hồ: hỏi lại trong thread, không đoán.','Không tái hiện được lỗi: báo lại, không mở PR.']},
+{id:'mo-pr',lane:2,t:'Mở PR',d:'fix/FB-12 vào main',e:'push branch',who:'Hermes, dùng GitHub CLI',
+ sum:'Hermes mở pull request, ghi rõ feedback gốc, nguyên nhân và cách đã kiểm tra, rồi gửi link vào thread.',inp:'Branch fix/FB-12',out:'PR và link trong Slack',
+ how:['Dùng GitHub App riêng, chỉ cài vào đúng một repo, token hết hạn sau 1 giờ.','Quyền ghi chỉ gồm Contents và Pull requests.','Không cấp quyền Workflows, nên agent không sửa được file CI/CD.'],
+ code:'gh pr create \\\n  --base main \\\n  --head fix/FB-12 \\\n  --title "fix: nút xoá không chạy (FB-12)"',
+ err:['Push hoặc tạo PR lỗi: báo trong thread, giữ nguyên branch.']},
+{id:'chay-ci',lane:2,t:'Chạy CI',d:'Lint, test, build',e:'PR mở',who:'GitHub Actions',
+ sum:'Mỗi lần PR có commit mới, Actions chạy lint, test và thử build image.',inp:'Commit trên PR',out:'CI xanh hoặc đỏ',
+ how:['Chạy trên máy của GitHub, không chạy trên máy ảo của bạn.','Nhánh main chỉ nhận PR có CI xanh.','Gói GitHub Free chỉ hỗ trợ bảo vệ nhánh với repo public; repo private cần gói trả phí.'],
+ code:'on:\n  pull_request:\n    branches: [main]\njobs:\n  test:  # npm ci, lint, test, docker build',
+ err:['CI đỏ: Hermes đọc log và sửa, tối đa 2 lần (đường nét đứt).','Vẫn đỏ sau 2 lần: dừng lại và báo bạn.']},
+{id:'merge-pr',lane:2,t:'Merge PR',d:'Chốt chặn trước production',man:'Bạn',e:'CI xanh',who:'Bạn, trên GitHub',
+ sum:'Bạn xem phần code thay đổi, approve rồi bấm merge. Sau bước này mọi thứ tự chạy tới khi deploy xong.',inp:'PR có CI xanh',out:'Commit mới trên main',
+ how:['Main bắt buộc có 1 approval. PR do GitHub App tạo và App không tự approve được, nên Hermes không thể tự merge.','Đối chiếu thay đổi với feedback gốc.','Kiểm tra PR không đụng tới phần không liên quan.','Merge kiểu squash để mỗi feedback là một commit, dễ hoàn tác.'],
+ code:'fix: nút xoá không chạy (FB-12) (#7)',
+ err:['Chưa ổn: nhắn Hermes trong thread để sửa tiếp trên cùng PR.','Không cần nữa: đóng PR.']},
+{id:'build-image',lane:2,t:'Build image',d:'Đẩy lên GHCR',e:'main đổi',who:'GitHub Actions',
+ sum:'Khi main có commit mới, Actions build image Docker và đẩy lên GitHub Container Registry.',inp:'Commit trên main',out:'Image gắn mã commit',
+ how:['Build cho arm64 vì máy ảo chạy trên Mac Apple Silicon.','Gắn hai tag: mã commit để quay lại bản cũ, và main để máy ảo theo dõi.'],
+ code:'ghcr.io/<owner>/todolist:a1b2c3d\nghcr.io/<owner>/todolist:main',
+ err:['Build lỗi: không có image mới, bản đang chạy không bị ảnh hưởng.']},
+{id:'deploy',lane:1,t:'Deploy',d:'Kéo image, health check',e:'VM kéo về',who:'Deployer (systemd timer) trong máy ảo',
+ sum:'Máy ảo định kỳ kiểm tra image mới, kéo về và khởi động lại app. GitHub không cần truy cập vào máy ảo.',inp:'Image main mới',out:'App chạy bản mới',
+ how:['Kiểm tra mỗi phút, có image mới thì mới làm.','Ghi nhớ image đang chạy, rồi khởi động bản mới.','Gọi /health để xác nhận. Database nằm ở volume riêng nên không mất dữ liệu.'],
+ code:'docker compose pull app\ndocker compose up -d app\ncurl -f http://localhost:3000/health',
+ sec:['Hermes chạy bằng user riêng với rootless Docker, nên không điều khiển được container của app.'],
+ err:['Health check hỏng: tự quay về image trước, không thử lại image hỏng và báo Slack.']},
+{id:'bao-ket-qua',lane:0,t:'Báo kết quả',d:'FB-12 đã deploy',e:'báo kết quả',who:'Bot feedback',
+ sum:'Bot trả lời đúng thread ban đầu và đánh dấu FB-12 đã xong. Vòng lặp khép lại.',inp:'Kết quả deploy',out:'Tin trong thread, trạng thái done',
+ how:['Lấy mã FB từ release.json trong image vừa deploy.','Đăng vào thread bằng ts đã lưu ở bước 3.','Cập nhật trạng thái feedback trong SQLite.'],
+ code:'FB-12 đã deploy\nPR #7 · bản a1b2c3d',
+ err:['Deploy thất bại: báo lỗi và nói rõ đang chạy lại bản cũ.']}
+];
+let cur=0;
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const li=a=>a.map(x=>`<li>${esc(x)}</li>`).join('');
+const face=(s,i)=>`${i+1}. ${s.t}${s.man?`<small>${s.man} thao tác</small>`:''}<small class="d">${s.d}</small>`;
+$('steps').insertAdjacentHTML('beforeend',S.map((s,i)=>`<div class="row"><button type="button" data-i="${i}" style="grid-column:${s.lane+1}"></button></div>`).join(''));
+const B=[...document.querySelectorAll('.row button')],wide=matchMedia('(min-width:1000px)');
+function draw(){
+ const o=$('map').getBoundingClientRect(),R=B.map(b=>{const r=b.getBoundingClientRect();return{l:r.left-o.left,r:r.right-o.left,t:r.top-o.top,b:r.bottom-o.top,x:(r.left+r.right)/2-o.left,y:(r.top+r.bottom)/2-o.top}});
+ let h='<defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--line)"/></marker></defs>';
+ const p=(d,x='')=>`<path d="${d}" fill="none" stroke="var(--line)" stroke-width="1.6" marker-end="url(#ah)" ${x}/>`;
+ for(let i=1;i<S.length;i++){const a=R[i-1],b=R[i],y=b.t-17,same=S[i].lane===S[i-1].lane,last=S[i].lane===2;
+  h+=p(same?`M${a.x} ${a.b}V${b.t-2}`:`M${a.x} ${a.b}V${y}H${b.x}V${b.t-2}`);
+  h+=same?`<text x="${a.x+(last?-9:9)}" y="${b.t-17}" text-anchor="${last?'end':'start'}">${S[i].e}</text>`:`<text x="${(a.x+b.x)/2}" y="${y-7}" text-anchor="middle">${S[i].e}</text>`}
+ const c=R[6],f=R[4],x=f.x-22;
+ h+=p(`M${c.l} ${c.y}H${x}V${f.b+2}`,'stroke-dasharray="5 4"')+`<text x="${x+8}" y="${c.y-8}">CI đỏ</text>`;
+ $('wires').innerHTML=h}
+function place(){const p=$('panel');wide.matches?$('side').append(p):B[cur].parentElement.after(p);draw()}
+function show(i,go){cur=i;const s=S[i];
+ B.forEach((b,k)=>{b.innerHTML=face(S[k],k);b.className=S[k].man?'man':'';b.setAttribute('aria-pressed',k===i)});
+ $('panel').innerHTML=`<h2>${i+1}. ${s.t}</h2><p class="who">Thực hiện: ${s.who}</p><p>${esc(s.sum)}</p>
+ <div class="io"><div><b>Đầu vào</b>${esc(s.inp)}</div><div><b>Đầu ra</b>${esc(s.out)}</div></div>
+ <h3>Diễn ra thế nào</h3><ol>${li(s.how)}</ol><h3>Ví dụ minh hoạ</h3><pre tabindex="0">${esc(s.code)}</pre>
+ ${s.sec?`<h3>Lưu ý an toàn</h3><ul>${li(s.sec)}</ul>`:''}<div class="err"><h3>Khi có lỗi</h3><ul>${li(s.err)}</ul></div>
+ <nav aria-label="Chuyển bước"><button type="button" id="prev" ${i?'':'disabled'}>Bước trước</button><button type="button" id="next" ${i<S.length-1?'':'disabled'}>Bước sau</button></nav>`;
+ place();$('side').scrollTop=0;
+ if(go){try{history.replaceState(null,'','#'+s.id)}catch{}B[i].focus({preventScroll:true});B[i].scrollIntoView({block:wide.matches?'nearest':'start'})}}
+$('steps').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)show(+b.dataset.i,true)});
+$('panel').addEventListener('click',e=>{const d={prev:-1,next:1}[e.target.id];if(d)show(cur+d,true)});
+$('steps').addEventListener('keydown',e=>{const d={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key];if(d&&e.target.dataset.i&&S[cur+d]){e.preventDefault();show(cur+d,true)}});
+const fromHash=()=>Math.max(0,S.findIndex(s=>'#'+s.id===location.hash));
+addEventListener('hashchange',()=>show(fromHash()));
+wide.addEventListener('change',place);
+const ro=new ResizeObserver(draw);ro.observe($('map'));
+show(fromHash());
+}</script></body></html>

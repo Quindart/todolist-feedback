@@ -3,6 +3,8 @@
 Khách gửi góp ý trên web, tin hiện ở Slack, agent sửa code và mở PR, người duyệt merge, máy ảo tự deploy.
 
 - Thiết kế: [docs/superpowers/specs](docs/superpowers/specs/2026-12-23-feedback-to-deploy-design.md)
+- Luồng Slack: [docs/slack-workflow.md](docs/slack-workflow.md)
+- GitHub và máy ảo: [docs/github-vm-workflow.md](docs/github-vm-workflow.md)
 - Lấy key: [docs/step-setup-key.md](docs/step-setup-key.md)
 
 ## Chạy trên máy dev
@@ -27,3 +29,16 @@ nên chỗ nào chưa khớp thì `npm run lint` báo lỗi.
 
 `./deploy/vm-up.sh` dựng máy ảo và cài deployer. Sau đó máy ảo tự kéo image mới mỗi phút.
 Khi đổi file trong `deploy/`, chạy lại script này.
+
+## Bật tắt server
+
+```bash
+./deploy/vm.sh on      # bật và in link mới
+./deploy/vm.sh off     # tắt trước khi tắt máy
+./deploy/vm.sh status
+```
+
+## Link công khai
+
+`./deploy/link.sh` in link Cloudflare hiện tại. Link đổi mỗi khi máy ảo khởi động lại.
+App chưa có đăng nhập: ai có link đều xem, sửa, xoá được việc và gửi được góp ý.

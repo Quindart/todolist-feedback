@@ -24,9 +24,11 @@ git archive HEAD deploy hermes |
   vm sh -c 'cd /opt/todolist && rm -rf new && mkdir new && tar -x -C new && rm -rf current && mv new current'
 vm sh -c 'cp /opt/todolist/current/deploy/*.service /opt/todolist/current/deploy/*.timer /etc/systemd/system/ && systemctl daemon-reload && systemctl enable -q --now todolist-deploy.timer github-token.timer && systemctl start github-token.service'
 vm systemctl start todolist-deploy.service || { vm journalctl -u todolist-deploy -n 40 --no-pager; exit 1; }
+vm docker compose -f /opt/todolist/current/deploy/gateway.yml up -d
 vm /opt/todolist/current/hermes/setup.sh
 
 IP=$(multipass info "$VM" --format csv | awk -F, 'NR==1 {for (i=1; i<=NF; i++) if ($i=="Ipv4") c=i} NR==2 {print $c}')
 curl -fsS "http://$IP:3000/health"
 echo
 echo "App chạy ở http://$IP:3000"
+echo "Link công khai: $(./deploy/link.sh)"

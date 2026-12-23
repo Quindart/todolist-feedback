@@ -1,0 +1,6 @@
+# Chặn tất cả, chỉ cho phép đúng những gì image cần. Nhờ vậy env/ không bao giờ lọt vào image public.
+*
+!package.json
+!package-lock.json
+!src
+!public

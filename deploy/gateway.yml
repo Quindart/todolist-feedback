@@ -1,0 +1,42 @@
+# Đưa app ra Internet: Cloudflare -> cloudflared -> nginx -> app ở cổng 3000 của máy ảo.
+# Tách khỏi compose.yml để lỗi ở đây không làm deployer tưởng bản app mới bị hỏng.
+name: gateway
+services:
+  nginx:
+    image: nginx:1.30.9
+    configs:
+      - source: nginx
+        target: /etc/nginx/conf.d/default.conf
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    restart: unless-stopped
+    logging: &logging
+      driver: json-file
+      options: { max-size: 10m, max-file: "3" }
+  cloudflared:
+    # Quick Tunnel: không cần tài khoản hay tên miền, nhưng link đổi mỗi khi container này khởi động lại.
+    image: cloudflare/cloudflared:2026.12.2
+    command: tunnel --no-autoupdate --metrics 0.0.0.0:2000 --url http://nginx:80
+    # deploy/link.sh đọc link hiện tại từ cổng này
+    ports: ["127.0.0.1:2000:2000"]
+    depends_on: [nginx]
+    restart: unless-stopped
+    logging: *logging
+configs:
+  nginx:
+    content: |
+      server {
+        listen 80;
+        server_tokens off;
+        client_max_body_size 16k;
+
+        # API nội bộ cho Hermes và deployer. Express không phân biệt hoa thường nên ở đây cũng vậy.
+        location ~* ^/internal {
+          return 404;
+        }
+
+        location / {
+          proxy_pass http://host.docker.internal:3000;
+          # App chưa bật "trust proxy", nên không chuyển header này để tránh lỗi ở bộ giới hạn góp ý.
+          proxy_set_header X-Forwarded-For "";
+        }
+      }

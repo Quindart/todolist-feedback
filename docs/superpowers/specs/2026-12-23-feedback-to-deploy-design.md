@@ -196,4 +196,4 @@ App và deployer kiểm tra biến bắt buộc khi khởi động, thiếu thì
 3. Repo, bảo vệ nhánh, CI, GHCR, deployer.
 4. Hermes, GitHub App, skill, rồi chạy thử toàn luồng.
 
-Cần kiểm chứng ở đầu giai đoạn 4, trước khi viết skill: Hermes cài được trên Ubuntu arm64, chạy được với rootless Docker, đọc được token từ thư mục mount, `SLACK_ALLOWED_CHANNELS` có tác dụng, và sandbox gọi được API nội bộ. Các điểm này chưa được xác nhận qua tài liệu đã đọc.
+Đã kiểm chứng ở giai đoạn 4 (2026-12-23, Hermes v1.0.8): cài được trên Ubuntu 24.04 arm64, chạy với rootless Docker, `SLACK_ALLOWED_CHANNELS` có trong mã nguồn. Sandbox gọi được API nội bộ qua IP máy ảo và đọc được token từ `/var/lib/hermes-github` (không dùng `/run` vì rootless Docker chỉ thấy bản sao của nó lúc khởi động).

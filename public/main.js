@@ -11,7 +11,7 @@ async function api(method, path, body) {
   return data;
 }
 
-function row(todo) {
+function row(todo, index) {
   const li = document.createElement('li');
   const label = document.createElement('label');
   const check = Object.assign(document.createElement('input'), { type: 'checkbox', checked: todo.done });
@@ -19,7 +19,7 @@ function row(todo) {
   const remove = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Xoá' });
   remove.setAttribute('aria-label', `Xoá ${todo.title}`);
   check.addEventListener('change', () => run(() => api('PATCH', `/api/todos/${todo.id}`, { done: check.checked })));
-  remove.addEventListener('click', () => run(() => api('DELETE', `/api/todos/${todo.id}`)));
+  remove.addEventListener('click', () => run(() => api('DELETE', `/api/todos/${index + 1}`)));
   label.append(check, title);
   li.append(label, remove);
   return li;

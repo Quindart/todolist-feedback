@@ -28,7 +28,7 @@ Không cần sửa:
 1. Tạo kênh `#feedback`.
 2. Bấm tên kênh, kéo xuống cuối tab **About**, copy **Channel ID** (`C...`). Điền cùng một ID vào:
    - `app.env`: `SLACK_FEEDBACK_CHANNEL_ID`
-   - `hermes.env`: `SLACK_ALLOWED_CHANNELS`
+   - `hermes.env`: `SLACK_ALLOWED_CHANNELS`. Muốn Hermes nghe thêm kênh khác thì thêm ID, cách nhau bằng dấu phẩy, rồi `/invite @Hermes` trong kênh đó.
 3. Ảnh đại diện → **Profile** → **⋮** → **Copy member ID** (`U...`). Điền vào `hermes.env`: `SLACK_ALLOWED_USERS`. Nhiều người thì cách nhau bằng dấu phẩy.
 
 ## 3. Slack app "Feedback Bot"
@@ -107,7 +107,7 @@ Chọn **một** nhà cung cấp, điền vào `hermes.env`. Tài khoản cần 
 |---|---|
 | Slack báo `App level token missing` | App đang bật Socket Mode mà chưa có token `xapp-`. Với Hermes: làm bước 4.3 rồi lưu lại. Với Feedback Bot: manifest phải có `"socket_mode_enabled": false` |
 | `TRÙNG Hai Slack app phải có bot token khác nhau` | Đang dán cùng một `xoxb-` vào hai file. Lấy token riêng từ từng app |
-| `LỆCH ID kênh` | ID kênh ở `app.env` và `hermes.env` phải giống nhau |
+| `LỆCH SLACK_ALLOWED_CHANNELS` | Danh sách kênh ở `hermes.env` phải có ID kênh góp ý ở `app.env` |
 | `CẦN ĐÚNG 1 key LLM` | Chỉ điền một trong ba key, hai key kia để trống |
 | `@Hermes` không trả lời | Bình thường khi chưa cài Hermes Agent trong máy ảo |
 

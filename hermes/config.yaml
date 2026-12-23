@@ -1,4 +1,4 @@
-# setup.sh thay @CHANNEL@ và @REPO@ rồi ghi vào ~/.hermes/config.yaml
+# setup.sh thay @CHANNEL_SKILLS@ và @REPO@ rồi ghi vào ~/.hermes/config.yaml
 model:
   provider: anthropic
   default: claude-sonnet-5-6
@@ -24,6 +24,5 @@ platform_toolsets:
 skills:
   external_dirs: [/opt/todolist/current/hermes/skills]
 slack:
-  channel_skill_bindings:
-    - id: "@CHANNEL@"
-      skill: fix-feedback
+  # Mỗi kênh trong SLACK_ALLOWED_CHANNELS một mục, vì Hermes so khớp đúng từng ID.
+  channel_skill_bindings: [@CHANNEL_SKILLS@]

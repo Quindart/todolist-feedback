@@ -41,14 +41,14 @@ fi
 
 # App nghe trên IP của máy ảo; sandbox không vào được localhost của máy chủ.
 ip=$(ip -4 route get 1.1.1.1 | sed -n 's/.*src \([0-9.]*\).*/\1/p')
-channel=$(sed -n 's/^SLACK_ALLOWED_CHANNELS=//p' /etc/todolist/hermes.env)
+channel_skills=$(sed -n 's/^SLACK_ALLOWED_CHANNELS=//p' /etc/todolist/hermes.env | sed -E 's/([^,]+)/{id: "\1", skill: fix-feedback}/g')
 repo=$(sed -n 's/^GITHUB_REPO=//p' /etc/todolist/github-app.env)
 as_hermes mkdir -p /home/hermes/.hermes
 { grep -vE '^(FEEDBACK_API_URL|SLACK_DISABLE_DMS)=|^[A-Z_]+=$' /etc/todolist/hermes.env
   echo "FEEDBACK_API_URL=http://$ip:3000"
   echo "SLACK_DISABLE_DMS=true"
 } | install -m 600 -o hermes -g hermes /dev/stdin /home/hermes/.hermes/.env
-sed -e "s|@CHANNEL@|$channel|" -e "s|@REPO@|$repo|" "$SRC/config.yaml" |
+sed -e "s|@CHANNEL_SKILLS@|$channel_skills|" -e "s|@REPO@|$repo|" "$SRC/config.yaml" |
   install -m 600 -o hermes -g hermes /dev/stdin /home/hermes/.hermes/config.yaml
 
 as_hermes systemctl --user enable -q hermes-gateway

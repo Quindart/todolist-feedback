@@ -21,6 +21,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Kiểm tra src/api.gen.ts khớp api.spec.yaml
+        run: npm run api:gen && git diff --exit-code src/api.gen.ts
       - run: npm run lint
       - run: npm test
       - run: docker build .

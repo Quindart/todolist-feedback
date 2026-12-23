@@ -25,7 +25,7 @@ multipass exec "$VM" -- sudo docker compose -f /opt/todolist/current/deploy/comp
 for _ in $(seq 30); do
   if multipass exec "$VM" -- curl -fsS http://127.0.0.1:3000/health; then
     echo
-    echo "App chạy ở http://$(multipass info "$VM" --format csv | awk -F, 'NR==2 {print $3}'):3000"
+    echo "App chạy ở http://$(multipass info "$VM" --format csv | awk -F, 'NR==1 {for (i=1; i<=NF; i++) if ($i=="Ipv4") c=i} NR==2 {print $c}'):3000"
     exit 0
   fi
   sleep 2

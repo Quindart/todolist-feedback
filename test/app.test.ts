@@ -109,3 +109,10 @@ test('đọc release.json', () => {
   assert.throws(() => loadRelease(path), /sai định dạng/);
   rmSync(dir, { recursive: true });
 });
+
+test('trang chủ có header và footer', async (t) => {
+  const { call } = await start(t);
+  const html = await (await call('GET', '/')).text();
+  assert.match(html, /<header[\s>][\s\S]*<h1>Việc cần làm<\/h1>[\s\S]*<\/header>\s*<main>/);
+  assert.match(html, /<\/main>\s*<footer[\s>][\s\S]*href="#feedback"[\s\S]*<\/footer>/);
+});

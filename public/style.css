@@ -1,0 +1,19 @@
+:root { color-scheme: light dark; --line: light-dark(#c9ced8, #444b5a); --accent: light-dark(#1240e0, #93a9ff); --on-accent: light-dark(#fff, #0a0d18); }
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 640px; margin: auto; padding: 32px 16px; }
+h1 { margin: 0 0 16px; }
+section { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); }
+label { display: block; margin: 12px 0 4px; }
+input:not([type=checkbox]), textarea { width: 100%; padding: 10px; font: inherit; border: 1px solid var(--line); border-radius: 6px; }
+button { min-height: 44px; padding: 0 16px; font: inherit; border: 0; border-radius: 6px; background: var(--accent); color: var(--on-accent); cursor: pointer; }
+button:disabled { opacity: .5; }
+.line { display: flex; gap: 8px; }
+ul { list-style: none; margin: 16px 0; padding: 0; }
+li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+li label { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+li input { width: 20px; height: 20px; margin-right: 8px; vertical-align: middle; }
+li input:checked + span { text-decoration: line-through; opacity: .6; }
+li button { background: none; color: inherit; border: 1px solid var(--line); }
+#feedback button { margin-top: 12px; }
+#error { color: light-dark(#b3261e, #ff9c92); }

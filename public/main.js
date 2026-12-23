@@ -22,9 +22,39 @@ function row(todo) {
   remove.setAttribute('aria-label', `Xoá ${todo.title}`);
   check.addEventListener('change', () => run(() => api('PATCH', `/api/todos/${todo.id}`, { done: check.checked })));
   remove.addEventListener('click', () => run(() => api('DELETE', todoPath(todo))));
+  const edit = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Sửa' });
+  edit.setAttribute('aria-label', `Sửa ${todo.title}`);
+  edit.addEventListener('click', () => {
+    const form = editForm(todo, () => {
+      const restored = row(todo);
+      li.replaceWith(restored);
+      restored.querySelector('.edit').focus();
+    });
+    li.replaceChildren(form);
+    form.querySelector('input').select();
+  });
+  edit.className = 'edit';
   label.append(check, title);
-  li.append(label, remove);
+  li.append(label, edit, remove);
   return li;
+}
+
+function editForm(todo, cancel) {
+  const form = Object.assign(document.createElement('form'), { className: 'line' });
+  const input = Object.assign(document.createElement('input'), { value: todo.title, maxLength: 200, required: true, autocomplete: 'off' });
+  input.setAttribute('aria-label', `Tên mới cho ${todo.title}`);
+  const save = Object.assign(document.createElement('button'), { textContent: 'Lưu' });
+  const back = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Huỷ' });
+  back.addEventListener('click', cancel);
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') cancel();
+  });
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    run(() => api('PATCH', todoPath(todo), { title: input.value }));
+  });
+  form.append(input, save, back);
+  return form;
 }
 
 async function run(action) {

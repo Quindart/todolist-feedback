@@ -6,7 +6,7 @@ import type { Db } from './db.ts';
 import { completeFeedback, createFeedback, escapeSlack, formatId, getFeedback, parseFeedback } from './feedback.ts';
 import { enqueue } from './outbox.ts';
 import type { Release } from './release.ts';
-import { addTodo, deleteTodo, listTodos, setDone } from './todos.ts';
+import { addTodo, deleteTodo, listTodos, updateTodo } from './todos.ts';
 
 export interface AppOptions {
   db: Db;
@@ -24,6 +24,11 @@ function requireToken(token: string): RequestHandler {
     if (timingSafeEqual(digest(req.headers.authorization ?? ''), expected)) next();
     else res.status(401).json({ error: 'Không có quyền' });
   };
+}
+
+function parseTitle(value: unknown): string | undefined {
+  const title = typeof value === 'string' ? value.trim() : '';
+  return title.length >= 1 && title.length <= 200 ? title : undefined;
 }
 
 function parseId(value: unknown): number | undefined {
@@ -57,8 +62,8 @@ export function createApp({ db, hermesToken, deployerToken, release, now = Date.
   });
 
   app.post('/api/todos', (req, res) => {
-    const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
-    if (title.length < 1 || title.length > 200) {
+    const title = parseTitle(req.body?.title);
+    if (title === undefined) {
       res.status(400).json({ error: 'Tên việc phải có từ 1 đến 200 ký tự' });
       return;
     }
@@ -66,12 +71,22 @@ export function createApp({ db, hermesToken, deployerToken, release, now = Date.
   });
 
   app.patch('/api/todos/:id', (req, res) => {
-    if (typeof req.body?.done !== 'boolean') {
+    const { title: rawTitle, done } = (req.body ?? {}) as Record<string, unknown>;
+    if (rawTitle === undefined && done === undefined) {
+      res.status(400).json({ error: 'Cần có title hoặc done' });
+      return;
+    }
+    if (done !== undefined && typeof done !== 'boolean') {
       res.status(400).json({ error: 'done phải là true hoặc false' });
       return;
     }
+    const title = parseTitle(rawTitle);
+    if (rawTitle !== undefined && title === undefined) {
+      res.status(400).json({ error: 'Tên việc phải có từ 1 đến 200 ký tự' });
+      return;
+    }
     const id = parseId(req.params.id);
-    const todo = id && setDone(db, id, req.body.done);
+    const todo = id && updateTodo(db, id, { title, done });
     if (todo) res.json(todo);
     else res.status(404).json({ error: 'Không tìm thấy' });
   });

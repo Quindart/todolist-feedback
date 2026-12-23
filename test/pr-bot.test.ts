@@ -3,14 +3,14 @@ import { generateKeyPairSync, verify } from 'node:crypto';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { test } from 'node:test';
-import { createBot, type Cards } from '../bot/bot.ts';
+import { createBot, renderDescription, type Cards } from '../bot/bot.ts';
 import { createGitHub, GitHubError, type Ci, type GitHub, type PullRequest } from '../bot/github.ts';
 
 const SHA = 'a'.repeat(40);
 
 function setup() {
   const pr: PullRequest = {
-    number: 8, title: 'fix: <nút> (FB-12)', html_url: 'https://github.com/o/r/pull/8', state: 'open', merged: false, draft: false,
+    number: 8, title: 'fix: <nút> (FB-12)', body: '## Vấn đề\nNút hỏng', html_url: 'https://github.com/o/r/pull/8', state: 'open', merged: false, draft: false,
     mergeable: true, additions: 40, deletions: 12, changed_files: 3, user: { login: 'hermes' }, head: { ref: 'fix/FB-12', sha: SHA },
   };
   const world = { pr, ci: 'success' as Ci, mergeError: undefined as Error | undefined };
@@ -52,7 +52,8 @@ test('đăng một thẻ có 3 nút, chỉ cập nhật khi có thay đổi', as
   assert.deepEqual(methods(), ['chat.postMessage']);
   const { blocks } = slack[0]!.body;
   assert.match(blocks[0].text.text, /&lt;nút&gt;/);
-  assert.deepEqual(blocks[2].elements.map((button: any) => button.text.text), ['Merge', 'Cancel', 'Comment']);
+  assert.equal(blocks[2].text.text, '*Vấn đề*\nNút hỏng');
+  assert.deepEqual(blocks[3].elements.map((button: any) => button.text.text), ['Merge', 'Cancel', 'Comment']);
   world.ci = 'success';
   await bot.poll();
   assert.equal(slack[1]!.method, 'chat.update');
@@ -62,7 +63,20 @@ test('đăng một thẻ có 3 nút, chỉ cập nhật khi có thay đổi', as
   await bot.poll();
   await bot.poll();
   assert.equal(slack.length, 3);
-  assert.equal(slack[2]!.body.blocks.length, 2);
+  assert.equal(slack[2]!.body.blocks.length, 3);
+});
+
+test('mô tả PR: đổi định dạng, chặn mention, cắt khi quá dài', () => {
+  const url = 'https://github.com/o/r/pull/8';
+  assert.equal(
+    renderDescription('<!-- mẫu -->\r\n## **Cách sửa**\r\n- **Đổi** `a` & [xem](https://x.vn/a)\r\n\r\n\r\n<!channel>', url),
+    '*Cách sửa*\n• *Đổi* `a` &amp; <https://x.vn/a|xem>\n\n&lt;!channel&gt;',
+  );
+  assert.equal(renderDescription(null, url), '_Không có mô tả._');
+  const long = renderDescription(Array(100).fill('x'.repeat(50)).join('\n'), url);
+  assert.ok(long.length < 1600 && long.endsWith(`<${url}|Xem tiếp trên GitHub>`));
+  // Slack từ chối khối dài hơn 3000 ký tự.
+  assert.ok(renderDescription(Array(9).fill('&'.repeat(5000)).join('\n'), url).length < 3000);
 });
 
 test('Merge: approve rồi merge đúng commit, bấm hai lần chỉ merge một lần', async () => {

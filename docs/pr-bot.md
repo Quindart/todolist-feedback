@@ -1,6 +1,7 @@
 # Bot pull request trong Slack
 
-Mỗi pull request có một thẻ trong kênh git, tự cập nhật theo CI và trạng thái PR (chậm nhất khoảng 30 giây).
+Mỗi pull request có một thẻ trong kênh git, tự cập nhật theo CI, mô tả và trạng thái PR (chậm nhất khoảng 30 giây).
+Thẻ hiện phần đầu của mô tả; bấm tiêu đề để xem đầy đủ trên GitHub.
 
 | Nút | Khi bấm |
 |---|---|

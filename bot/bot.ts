@@ -16,6 +16,25 @@ export interface BotOptions {
 const escape = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 const CI_TEXT: Record<Ci, string> = { pending: '⏳ CI đang chạy', success: '✅ CI xanh', failure: '❌ CI đỏ' };
 
+const MAX_DESCRIPTION = 1500;
+
+/** Đổi Markdown của GitHub sang định dạng của Slack, cắt theo dòng khi quá dài. */
+export function renderDescription(body: string | null, url: string): string {
+  const lines = (body ?? '').replace(/<!--[\s\S]*?-->/g, '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim().split('\n');
+  let text = '';
+  for (const line of lines) {
+    // Escape trước, nên mô tả không chèn được <!channel> hay mention.
+    const converted = escape(line.slice(0, 500))
+      .replace(/^#{1,6}\s+(.+)$/, (_, heading: string) => `*${heading.replaceAll('**', '')}*`)
+      .replace(/^(\s*)[-*]\s+/, '$1• ')
+      .replace(/\*\*(.+?)\*\*/g, '*$1*')
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)|]+)\)/g, '<$2|$1>');
+    if (text && text.length + converted.length > MAX_DESCRIPTION) return `${text.trimEnd()}\n<${url}|Xem tiếp trên GitHub>`;
+    text += (text && '\n') + converted;
+  }
+  return text || '_Không có mô tả._';
+}
+
 export function renderCard(pr: PullRequest, ci: Ci) {
   const title = `PR #${pr.number} · ${pr.title}`;
   const status = pr.merged ? '🟣 Đã merge' : pr.state === 'closed' ? '⚪ Đã đóng, không merge' : CI_TEXT[ci];
@@ -42,6 +61,7 @@ export function renderCard(pr: PullRequest, ci: Ci) {
     blocks: [
       { type: 'section', text: { type: 'mrkdwn', text: `*<${pr.html_url}|${escape(title)}>*` } },
       { type: 'context', elements: [{ type: 'mrkdwn', text: details }] },
+      { type: 'section', text: { type: 'mrkdwn', text: renderDescription(pr.body, pr.html_url) } },
       ...(pr.state === 'open'
         ? [{
             type: 'actions',

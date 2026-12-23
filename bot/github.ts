@@ -3,6 +3,8 @@ import { createSign } from 'node:crypto';
 export interface PullRequest {
   number: number;
   title: string;
+  /** Mô tả viết bằng Markdown. */
+  body: string | null;
   html_url: string;
   state: 'open' | 'closed';
   merged: boolean;

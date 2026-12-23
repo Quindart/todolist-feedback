@@ -14,15 +14,17 @@
     </div>
   </header>
   <main>
+    <section class="card" aria-label="Danh sách việc">
     <form id="add">
       <label for="title">Việc mới</label>
-      <div class="line"><input id="title" maxlength="200" required autocomplete="off"><button>Thêm</button></div>
+      <div class="line"><input id="title" placeholder="Bạn cần làm gì?" maxlength="200" required autocomplete="off"><button>Thêm</button></div>
     </form>
     <ul id="todos"></ul>
     <p id="empty" hidden>Chưa có việc nào.</p>
     <p id="error" role="alert"></p>
+    </section>
 
-    <section>
+    <section class="card secondary">
       <h2>Góp ý cho chúng tôi</h2>
       <form id="feedback">
         <label for="message">Bạn gặp lỗi gì hoặc muốn cải thiện điều gì?</label>

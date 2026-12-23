@@ -116,3 +116,9 @@ test('trang chủ có header và footer', async (t) => {
   assert.match(html, /<header[\s>][\s\S]*<h1>Việc cần làm<\/h1>[\s\S]*<\/header>\s*<main>/);
   assert.match(html, /<\/main>\s*<footer[\s>][\s\S]*href="#feedback"[\s\S]*<\/footer>/);
 });
+
+test('danh sách việc và phần góp ý nằm ở hai khung riêng', async (t) => {
+  const { call } = await start(t);
+  const html = await (await call('GET', '/')).text();
+  assert.match(html, /<section class="card"[^>]*>[\s\S]*id="add"[\s\S]*id="todos"[\s\S]*<\/section>\s*<section class="card[^"]*"[^>]*>[\s\S]*id="feedback"/);
+});

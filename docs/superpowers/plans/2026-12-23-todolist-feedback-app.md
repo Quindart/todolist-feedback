@@ -60,7 +60,7 @@ Spec có 4 giai đoạn, mỗi giai đoạn một kế hoạch riêng. Kế ho�
 **Interfaces:**
 - Produces: `loadConfig(env): Config`; `Config` gồm `port, databasePath, slackApiUrl, slackBotToken, slackChannelId, hermesToken, deployerToken, releaseFile`.
 
-- [ ] **Step 1: Tạo khung dự án**
+- [x] **Step 1: Tạo khung dự án**
 
 `package.json`:
 
@@ -149,7 +149,7 @@ npm install
 echo 'data/' >> .gitignore
 ```
 
-- [ ] **Step 2: Viết test**
+- [x] **Step 2: Viết test**
 
 `test/config.test.ts`:
 
@@ -190,12 +190,12 @@ test('từ chối hai token nội bộ giống nhau và PORT sai', () => {
 });
 ```
 
-- [ ] **Step 3: Chạy test, xác nhận thất bại**
+- [x] **Step 3: Chạy test, xác nhận thất bại**
 
 Run: `node --test test/config.test.ts`
 Expected: FAIL, `ERR_MODULE_NOT_FOUND` cho `src/config.ts`.
 
-- [ ] **Step 4: Viết code**
+- [x] **Step 4: Viết code**
 
 `src/config.ts`:
 
@@ -245,12 +245,12 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
 }
 ```
 
-- [ ] **Step 5: Chạy test và type-check**
+- [x] **Step 5: Chạy test và type-check**
 
 Run: `node --test test/config.test.ts && npm run lint`
 Expected: 3 test PASS, `tsc` không báo lỗi.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add package.json package-lock.json tsconfig.json .gitignore .env.example .env.development src/config.ts test/config.test.ts
@@ -271,7 +271,7 @@ git commit -m "feat: scaffold app and validate config" -m "Co-Authored-By: Claud
 
 Điểm dễ sai: tin "đã deploy" phải chờ tin đầu tiên của feedback gửi xong, nếu không sẽ không có thread để trả lời.
 
-- [ ] **Step 1: Viết test**
+- [x] **Step 1: Viết test**
 
 `test/feedback.test.ts`:
 
@@ -366,12 +366,12 @@ test('thời gian chờ giãn dần tới 15 phút và tôn trọng Retry-After'
 });
 ```
 
-- [ ] **Step 2: Chạy test, xác nhận thất bại**
+- [x] **Step 2: Chạy test, xác nhận thất bại**
 
 Run: `node --test test/feedback.test.ts`
 Expected: FAIL, `ERR_MODULE_NOT_FOUND` cho `src/db.ts`.
 
-- [ ] **Step 3: Viết code**
+- [x] **Step 3: Viết code**
 
 `src/db.ts`:
 
@@ -580,12 +580,12 @@ export function completeFeedback(db: Db, ids: number[], version: string, now: nu
 }
 ```
 
-- [ ] **Step 4: Chạy test và type-check**
+- [x] **Step 4: Chạy test và type-check**
 
 Run: `node --test test/feedback.test.ts && npm run lint`
 Expected: 8 test PASS, `tsc` không báo lỗi.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/db.ts src/outbox.ts src/feedback.ts test/feedback.test.ts
@@ -602,7 +602,7 @@ git commit -m "feat: store feedback with a transactional Slack outbox" -m "Co-Au
 - Consumes: `nextDue`, `markSent`, `markFailed`, `createFeedback`, `completeFeedback`, `getFeedback`, `openDb` từ Task 2.
 - Produces: `createSlack({ apiUrl, token, channel }): PostMessage`, `SlackError.retryAfterMs`, `createNotifier(db, post, now?): Notifier` với `tick()`, `start(intervalMs?)`, `stop()`.
 
-- [ ] **Step 1: Viết test**
+- [x] **Step 1: Viết test**
 
 `test/notifier.test.ts`:
 
@@ -689,12 +689,12 @@ test('hai lần tick chồng nhau không gửi trùng', async (t) => {
 });
 ```
 
-- [ ] **Step 2: Chạy test, xác nhận thất bại**
+- [x] **Step 2: Chạy test, xác nhận thất bại**
 
 Run: `node --test test/notifier.test.ts`
 Expected: FAIL, `ERR_MODULE_NOT_FOUND` cho `src/notifier.ts`.
 
-- [ ] **Step 3: Viết code**
+- [x] **Step 3: Viết code**
 
 `src/slack.ts`:
 
@@ -787,12 +787,12 @@ export function createNotifier(db: Db, post: PostMessage, now: () => number = Da
 }
 ```
 
-- [ ] **Step 4: Chạy test và type-check**
+- [x] **Step 4: Chạy test và type-check**
 
 Run: `node --test test/notifier.test.ts && npm run lint`
 Expected: 4 test PASS, `tsc` không báo lỗi.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/slack.ts src/notifier.ts test/notifier.test.ts
@@ -810,7 +810,7 @@ git commit -m "feat: deliver outbox messages to Slack with retries" -m "Co-Autho
 - Produces: `loadRelease(path): Release` với `Release = { version: string; feedbackIds: number[] }`; `createApp({ db, hermesToken, deployerToken, release, now? }): Express`.
 - `POST /internal/releases` nhận `{ "status": "success" }` hoặc `{ "status": "failed", "version": "<bản hỏng>" }`.
 
-- [ ] **Step 1: Viết test**
+- [x] **Step 1: Viết test**
 
 `test/app.test.ts`:
 
@@ -928,12 +928,12 @@ test('đọc release.json', () => {
 });
 ```
 
-- [ ] **Step 2: Chạy test, xác nhận thất bại**
+- [x] **Step 2: Chạy test, xác nhận thất bại**
 
 Run: `node --test test/app.test.ts`
 Expected: FAIL, `ERR_MODULE_NOT_FOUND` cho `src/app.ts`.
 
-- [ ] **Step 3: Viết code**
+- [x] **Step 3: Viết code**
 
 `src/release.ts`:
 
@@ -1126,12 +1126,12 @@ export function createApp({ db, hermesToken, deployerToken, release, now = Date.
 }
 ```
 
-- [ ] **Step 4: Chạy test và type-check**
+- [x] **Step 4: Chạy test và type-check**
 
 Run: `node --test test/app.test.ts && npm run lint`
 Expected: 8 test PASS, `tsc` không báo lỗi.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/release.ts src/todos.ts src/app.ts test/app.test.ts
@@ -1147,7 +1147,7 @@ git commit -m "feat: add todo, feedback and internal APIs" -m "Co-Authored-By: C
 - Consumes: `loadConfig`, `loadRelease`, `openDb`, `createSlack`, `createNotifier`, `createApp`.
 - Produces: `npm start`, `npm run dev`, `npm run fake-slack`.
 
-- [ ] **Step 1: Viết server và Slack giả**
+- [x] **Step 1: Viết server và Slack giả**
 
 `src/server.ts`:
 
@@ -1202,7 +1202,7 @@ createServer(async (req, res) => {
 }).listen(4000, '127.0.0.1', () => console.log('Slack giả ở http://127.0.0.1:4000/api'));
 ```
 
-- [ ] **Step 2: Viết giao diện**
+- [x] **Step 2: Viết giao diện**
 
 Tên việc do người dùng nhập, nên chỉ dùng `textContent`, không dùng `innerHTML`.
 
@@ -1345,12 +1345,12 @@ $('feedback').addEventListener('submit', async (event) => {
 run(() => {});
 ```
 
-- [ ] **Step 3: Chạy toàn bộ kiểm tra**
+- [x] **Step 3: Chạy toàn bộ kiểm tra**
 
 Run: `npm run lint && npm test`
 Expected: `tsc` không báo lỗi, 23 test PASS.
 
-- [ ] **Step 4: Chạy thử với Slack giả**
+- [x] **Step 4: Chạy thử với Slack giả**
 
 Chạy `npm run fake-slack` và `npm run dev` ở hai terminal, rồi:
 
@@ -1363,16 +1363,16 @@ curl -s http://127.0.0.1:3000/internal/feedback/1 -H 'authorization: Bearer dev-
 
 Expected: `{"status":"ok","version":"dev"}`; `{"id":"FB-1"}`; bản ghi có `"status":"notified"` và không có `email`. Terminal Slack giả in tin FB-1 với `&lt;!channel&gt;`.
 
-- [ ] **Step 5: Kiểm tra giao diện**
+- [x] **Step 5: Kiểm tra giao diện**
 
 Mở http://127.0.0.1:3000. Thêm ba việc, đánh dấu một việc, xoá việc ở giữa: đúng việc đó biến mất. Gửi góp ý: hiện mã góp ý và tin xuất hiện ở terminal Slack giả.
 
-- [ ] **Step 6: Kiểm tra lỗi cấu hình**
+- [x] **Step 6: Kiểm tra lỗi cấu hình**
 
 Run: `env -i PATH="$PATH" node src/server.ts`
 Expected: dừng với `Thiếu biến môi trường: DATABASE_PATH, SLACK_FEEDBACK_BOT_TOKEN, SLACK_FEEDBACK_CHANNEL_ID, INTERNAL_HERMES_TOKEN, INTERNAL_DEPLOYER_TOKEN`.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add src/server.ts scripts/fake-slack.ts public

@@ -1,3 +1,5 @@
+import { todoPath } from './todo-path.js';
+
 const $ = (id) => document.getElementById(id);
 
 async function api(method, path, body) {
@@ -11,7 +13,7 @@ async function api(method, path, body) {
   return data;
 }
 
-function row(todo, index) {
+function row(todo) {
   const li = document.createElement('li');
   const label = document.createElement('label');
   const check = Object.assign(document.createElement('input'), { type: 'checkbox', checked: todo.done });
@@ -19,7 +21,7 @@ function row(todo, index) {
   const remove = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Xoá' });
   remove.setAttribute('aria-label', `Xoá ${todo.title}`);
   check.addEventListener('change', () => run(() => api('PATCH', `/api/todos/${todo.id}`, { done: check.checked })));
-  remove.addEventListener('click', () => run(() => api('DELETE', `/api/todos/${index + 1}`)));
+  remove.addEventListener('click', () => run(() => api('DELETE', todoPath(todo))));
   label.append(check, title);
   li.append(label, remove);
   return li;

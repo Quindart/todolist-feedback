@@ -1,0 +1,3 @@
+#!/bin/bash
+# Token được làm mới mỗi 30 phút, nên đọc lại file ở mỗi lần gọi.
+GH_TOKEN=$(cat /run/github/token) exec /usr/bin/gh "$@"

@@ -1,0 +1,14 @@
+[Unit]
+Description=Docker rootless cho Hermes
+
+[Service]
+Environment=PATH=/usr/sbin:/sbin:/usr/bin:/bin:/usr/local/bin
+ExecStart=/usr/local/bin/dockerd-rootless.sh
+Restart=on-failure
+RestartSec=2
+Delegate=yes
+KillMode=mixed
+LimitNOFILE=infinity
+
+[Install]
+WantedBy=default.target

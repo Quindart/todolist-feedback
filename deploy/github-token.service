@@ -1,0 +1,15 @@
+[Unit]
+Description=Làm mới token GitHub App cho Hermes
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/todolist/github-app.env
+# Không dùng /run: rootless Docker chỉ thấy bản sao của /run lúc nó khởi động.
+StateDirectory=hermes-github
+StateDirectoryMode=0755
+# Ghi file tạm rồi đổi tên để sandbox không bao giờ đọc phải token dở dang.
+ExecStart=/bin/bash -euo pipefail -c 'umask 077; d=/var/lib/hermes-github; /opt/todolist/current/deploy/github-app-token.sh > $d/.new; chown hermes:hermes $d/.new; mv $d/.new $d/token'
+Restart=on-failure
+RestartSec=30s

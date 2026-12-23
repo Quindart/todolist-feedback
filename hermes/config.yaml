@@ -1,0 +1,29 @@
+# setup.sh thay @CHANNEL@ và @REPO@ rồi ghi vào ~/.hermes/config.yaml
+model:
+  provider: anthropic
+  default: claude-sonnet-5-6
+agent:
+  max_turns: 80
+terminal:
+  backend: docker
+  docker_image: hermes-sandbox:local
+  cwd: /workspace
+  timeout: 400
+  container_cpu: 2
+  container_memory: 2048
+  container_persistent: false
+  docker_mount_cwd_to_workspace: false
+  docker_volumes:
+    - /var/lib/hermes-github:/run/github:ro
+  docker_forward_env: [FEEDBACK_API_URL, FEEDBACK_API_TOKEN]
+  docker_env:
+    GITHUB_REPO: "@REPO@"
+# Chỉ công cụ chạy trong sandbox. Không có web, trình duyệt, cron hay sửa skill.
+platform_toolsets:
+  slack: [terminal, file, todo]
+skills:
+  external_dirs: [/opt/todolist/current/hermes/skills]
+slack:
+  channel_skill_bindings:
+    - id: "@CHANNEL@"
+      skill: fix-feedback

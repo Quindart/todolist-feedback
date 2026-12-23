@@ -1,0 +1,9 @@
+[Unit]
+Description=Làm mới token GitHub App mỗi 30 phút
+
+[Timer]
+OnBootSec=10s
+OnUnitActiveSec=30min
+
+[Install]
+WantedBy=timers.target

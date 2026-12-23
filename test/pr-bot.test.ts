@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { test } from 'node:test';
 import { createBot, renderDescription, type Cards } from '../bot/bot.ts';
+import { listen } from '../bot/slack.ts';
 import { createGitHub, GitHubError, type Ci, type GitHub, type PullRequest } from '../bot/github.ts';
 
 const SHA = 'a'.repeat(40);
@@ -11,9 +12,9 @@ const SHA = 'a'.repeat(40);
 function setup() {
   const pr: PullRequest = {
     number: 8, title: 'fix: <nút> (FB-12)', body: '## Vấn đề\nNút hỏng', html_url: 'https://github.com/o/r/pull/8', state: 'open', merged: false, draft: false,
-    mergeable: true, additions: 40, deletions: 12, changed_files: 3, user: { login: 'hermes' }, head: { ref: 'fix/FB-12', sha: SHA },
+    mergeable: true, additions: 40, deletions: 12, changed_files: 3, user: { login: 'hermes' }, head: { ref: 'fix/FB-12', sha: SHA }, base: { ref: 'main' },
   };
-  const world = { pr, ci: 'success' as Ci, mergeError: undefined as Error | undefined };
+  const world = { pr, ci: 'success' as Ci, mergeError: undefined as Error | undefined, slackErrors: {} as Record<string, string> };
   const github: string[] = [];
   const slack: { method: string; body: any }[] = [];
   const cards: Cards = {};
@@ -32,7 +33,11 @@ function setup() {
   };
   const bot = createBot({
     github: fake, channel: 'C1', allowedUsers: ['U1'], cards, save: () => {},
-    slack: async (method, body) => { slack.push({ method, body }); return { ok: true, ts: '1.1' }; },
+    slack: async (method, body) => {
+      slack.push({ method, body });
+      if (world.slackErrors[method]) throw new Error(`Slack ${method}: ${world.slackErrors[method]}`);
+      return { ok: true, ts: `${slack.length}.1` };
+    },
   });
   const click = (action_id: string, over: object = {}) =>
     bot.onInteraction({
@@ -93,6 +98,7 @@ const refusals: [string, (s: ReturnType<typeof setup>) => void, RegExp][] = [
   ['CI đang chạy', ({ world }) => { world.ci = 'pending'; }, /CI đang chạy/],
   ['có commit mới', ({ pr }) => { pr.head = { ...pr.head, sha: 'b'.repeat(40) }; }, /commit mới/],
   ['bản nháp', ({ pr }) => { pr.draft = true; }, /bản nháp/],
+  ['nhắm vào nhánh khác main', ({ pr }) => { pr.base = { ref: 'dev' }; }, /nhắm vào nhánh dev/],
   ['xung đột', ({ pr }) => { pr.mergeable = false; }, /xung đột/],
 ];
 for (const [name, change, message] of refusals) {
@@ -111,6 +117,66 @@ test('GitHub từ chối merge thì báo lý do cho người bấm', async (t) =
   world.mergeError = new GitHubError(405, 'Review required');
   await click('pr_merge');
   assert.deepEqual(ephemeral(), ['GitHub từ chối: Review required']);
+});
+
+test('merge xong mà Slack không nhận tin trả lời thì không báo lỗi nhầm', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const { bot, world, click, github, ephemeral, slack } = setup();
+  await bot.poll();
+  world.slackErrors = { 'chat.postMessage': 'ratelimited' };
+  await click('pr_merge');
+  assert.equal(github.length, 2);
+  assert.deepEqual(ephemeral(), []);
+  assert.match(JSON.stringify(slack.at(-1)), /Đã merge/);
+});
+
+test('thẻ bị xoá thì đăng thẻ mới, lỗi Slack khác thì không', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const { bot, world, cards, methods } = setup();
+  await bot.poll();
+  world.ci = 'failure';
+  world.slackErrors = { 'chat.update': 'ratelimited' };
+  await bot.poll();
+  assert.deepEqual(methods(), ['chat.postMessage', 'chat.update']);
+  world.slackErrors = { 'chat.update': 'message_not_found' };
+  await bot.poll();
+  await bot.poll();
+  assert.deepEqual(methods().slice(2), ['chat.update', 'chat.postMessage']);
+  assert.equal(cards[8]!.ts, '4.1');
+});
+
+test('Socket Mode: nối lại thất bại vẫn giữ kết nối cũ, nối được thì đóng nó', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  t.mock.method(console, 'log', () => {});
+  const sockets: FakeSocket[] = [];
+  class FakeSocket extends EventTarget {
+    closed = false;
+    constructor() {
+      super();
+      const order = sockets.push(this);
+      setTimeout(() => {
+        if (order === 2) this.dispatchEvent(new Event('error'));
+        else this.emit({ type: 'hello' });
+        if (order === 1) this.emit({ type: 'disconnect' });
+      });
+    }
+    emit(message: object) { this.dispatchEvent(new MessageEvent('message', { data: JSON.stringify(message) })); }
+    send() {}
+    close() { this.closed = true; this.dispatchEvent(new Event('close')); }
+  }
+  const real = globalThis.WebSocket;
+  globalThis.WebSocket = FakeSocket as unknown as typeof WebSocket;
+  t.after(() => { globalThis.WebSocket = real; });
+  const stop = new AbortController();
+  const closedWhenOpening: boolean[][] = [];
+  const done = listen(async () => { closedWhenOpening.push(sockets.map(({ closed }) => closed)); return { url: 'x' }; }, () => {}, { retryMs: 1, signal: stop.signal });
+  while (!sockets[0]?.closed) await new Promise((resolve) => setTimeout(resolve, 2));
+  // Lúc nối lần 3: kết nối 1 còn mở, kết nối 2 hỏng đã được đóng.
+  assert.deepEqual(closedWhenOpening, [[], [false], [false, true]]);
+  assert.deepEqual(sockets.map(({ closed }) => closed), [true, true, false]);
+  stop.abort();
+  sockets[2]!.close();
+  await done;
 });
 
 test('người ngoài danh sách và kênh khác không làm được gì', async () => {

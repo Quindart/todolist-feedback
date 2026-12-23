@@ -5,7 +5,7 @@ Thẻ hiện phần đầu của mô tả; bấm tiêu đề để xem đầy đ
 
 | Nút | Khi bấm |
 |---|---|
-| **Merge** | Hỏi xác nhận, approve rồi squash merge. Chỉ chạy khi CI xanh và PR không có commit mới hơn thẻ. Máy ảo tự deploy sau đó |
+| **Merge** | Hỏi xác nhận, approve rồi squash merge. Chỉ chạy khi PR nhắm vào `main`, CI xanh và không có commit mới hơn thẻ. Máy ảo tự deploy sau đó |
 | **Cancel** | Hỏi xác nhận, rồi đóng PR mà không merge. Nhánh vẫn còn, mở lại được trên GitHub |
 | **Comment** | Mở ô nhập, gửi thành comment trên PR kèm tên bạn |
 

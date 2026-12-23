@@ -16,6 +16,8 @@ export interface BotOptions {
 const escape = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 const CI_TEXT: Record<Ci, string> = { pending: '⏳ CI đang chạy', success: '✅ CI xanh', failure: '❌ CI đỏ' };
 
+/** Nhánh duy nhất bot được merge vào. */
+const TARGET = 'main';
 const MAX_DESCRIPTION = 1500;
 
 /** Đổi Markdown của GitHub sang định dạng của Slack, cắt theo dòng khi quá dài. */
@@ -42,6 +44,7 @@ export function renderCard(pr: PullRequest, ci: Ci) {
     status,
     ...(pr.state === 'open' && pr.draft ? ['bản nháp'] : []),
     ...(pr.state === 'open' && pr.mergeable === false ? ['⚠️ xung đột với main'] : []),
+    ...(pr.base.ref === TARGET ? [] : [`⚠️ nhắm vào nhánh ${escape(pr.base.ref)}`]),
     `${pr.changed_files} file, +${pr.additions} −${pr.deletions}`,
     `${escape(pr.head.ref)} · ${escape(pr.user.login)}`,
   ].join(' · ');
@@ -94,15 +97,25 @@ export function createBot({ github, slack, channel, allowedUsers, cards, save }:
     return result;
   };
 
+  /** false: thẻ đã bị xoá trong Slack, cần đăng thẻ mới. */
+  async function update(ts: string, card: object): Promise<boolean> {
+    try {
+      await slack('chat.update', { channel, ts, ...card });
+      return true;
+    } catch (error) {
+      if ((error as Error).message.endsWith('message_not_found')) return false;
+      throw error;
+    }
+  }
+
   async function refresh(number: number): Promise<void> {
     const pr = await github.pull(number);
     const card = renderCard(pr, pr.state === 'open' ? await github.ci(pr.head.sha) : 'success');
     const content = JSON.stringify(card);
     const current = cards[number];
     if (current?.content === content) return;
-    const ts = current
-      ? (await slack('chat.update', { channel, ts: current.ts, ...card }), current.ts)
-      : (await slack('chat.postMessage', { channel, unfurl_links: false, ...card })).ts;
+    const updated = current && (await update(current.ts, card));
+    const ts = updated ? current.ts : (await slack('chat.postMessage', { channel, unfurl_links: false, ...card })).ts;
     cards[number] = { ts, content, open: pr.state === 'open' };
     save(cards);
   }
@@ -118,8 +131,11 @@ export function createBot({ github, slack, channel, allowedUsers, cards, save }:
       }
     });
 
+  /** Chỉ gọi khi việc trên GitHub đã xong, nên Slack lỗi thì ghi log chứ không báo người bấm là thất bại. */
   const reply = (number: number, text: string) =>
-    slack('chat.postMessage', { channel, thread_ts: cards[number]?.ts, text, unfurl_links: false });
+    slack('chat.postMessage', { channel, thread_ts: cards[number]?.ts, text, unfurl_links: false }).catch((error) =>
+      console.error(`PR #${number}: không trả lời được trong thread: ${error.message}`),
+    );
 
   async function fresh(number: number, sha: string): Promise<PullRequest> {
     const pr = await github.pull(number);
@@ -130,6 +146,7 @@ export function createBot({ github, slack, channel, allowedUsers, cards, save }:
 
   async function merge(number: number, sha: string, user: { id: string; name: string }) {
     const pr = await fresh(number, sha);
+    if (pr.base.ref !== TARGET) throw new Refusal(`PR #${number} nhắm vào nhánh ${pr.base.ref}, bot chỉ merge vào ${TARGET}.`);
     if (pr.draft) throw new Refusal(`PR #${number} còn là bản nháp.`);
     if (pr.mergeable === false) throw new Refusal(`PR #${number} đang xung đột với main.`);
     const ci = await github.ci(sha);

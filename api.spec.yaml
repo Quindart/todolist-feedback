@@ -1,0 +1,288 @@
+# Nguồn chuẩn duy nhất của API. Sửa file này xong thì chạy: npm run api:gen
+openapi: 3.1.0
+info:
+  title: Todolist API
+  version: 1.0.0
+servers:
+  - url: /
+tags:
+  - name: todos
+  - name: feedback
+  - name: internal
+    description: Chỉ gọi được từ trong máy ảo. nginx chặn /internal ở link công khai.
+  - name: system
+
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      tags: [system]
+      summary: Kiểm tra app và database. Deployer dùng để quyết định có quay về bản cũ hay không.
+      responses:
+        "200":
+          description: App khoẻ
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+        "500": { $ref: "#/components/responses/ServerError" }
+
+  /api/todos:
+    get:
+      operationId: listTodos
+      tags: [todos]
+      summary: Danh sách việc, cũ nhất trước
+      responses:
+        "200":
+          description: Danh sách việc
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Todo" }
+        "500": { $ref: "#/components/responses/ServerError" }
+    post:
+      operationId: addTodo
+      tags: [todos]
+      summary: Thêm việc
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewTodo" }
+      responses:
+        "201":
+          description: Việc vừa thêm
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Todo" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "413": { $ref: "#/components/responses/TooLarge" }
+        "500": { $ref: "#/components/responses/ServerError" }
+
+  /api/todos/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    patch:
+      operationId: updateTodo
+      tags: [todos]
+      summary: Sửa tên hoặc trạng thái, trường không gửi thì giữ nguyên
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TodoChanges" }
+      responses:
+        "200":
+          description: Việc sau khi sửa
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Todo" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "413": { $ref: "#/components/responses/TooLarge" }
+        "500": { $ref: "#/components/responses/ServerError" }
+    delete:
+      operationId: deleteTodo
+      tags: [todos]
+      summary: Xoá việc
+      responses:
+        "204":
+          description: Đã xoá
+        "404": { $ref: "#/components/responses/NotFound" }
+        "500": { $ref: "#/components/responses/ServerError" }
+
+  /api/feedback:
+    post:
+      operationId: sendFeedback
+      tags: [feedback]
+      summary: Gửi góp ý. Tối đa 5 lần mỗi phút cho mỗi IP.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewFeedback" }
+      responses:
+        "201":
+          description: Đã nhận góp ý
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FeedbackReceipt" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "413": { $ref: "#/components/responses/TooLarge" }
+        "429":
+          description: Gửi quá nhanh
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "500": { $ref: "#/components/responses/ServerError" }
+
+  /internal/feedback/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      operationId: getFeedback
+      tags: [internal]
+      summary: Hermes đọc góp ý. Không bao giờ trả email của khách.
+      security: [{ hermesToken: [] }]
+      responses:
+        "200":
+          description: Góp ý
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Feedback" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "500": { $ref: "#/components/responses/ServerError" }
+
+  /internal/releases:
+    post:
+      operationId: reportRelease
+      tags: [internal]
+      summary: Deployer báo kết quả deploy. Gọi lại nhiều lần không báo trùng góp ý đã xong.
+      security: [{ deployerToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReleaseReport" }
+      responses:
+        "200":
+          description: Các góp ý vừa được đánh dấu đã deploy
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReleaseResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "413": { $ref: "#/components/responses/TooLarge" }
+        "500": { $ref: "#/components/responses/ServerError" }
+
+components:
+  securitySchemes:
+    hermesToken:
+      type: http
+      scheme: bearer
+      description: INTERNAL_HERMES_TOKEN
+    deployerToken:
+      type: http
+      scheme: bearer
+      description: INTERNAL_DEPLOYER_TOKEN
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+
+  responses:
+    BadRequest:
+      description: Dữ liệu sai
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Unauthorized:
+      description: Thiếu token hoặc sai token
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    NotFound:
+      description: Không tìm thấy
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    TooLarge:
+      description: Body lớn hơn 16 KB
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    ServerError:
+      description: Lỗi máy chủ
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+
+  schemas:
+    Error:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error: { type: string, description: "Thông báo tiếng Việt, hiện thẳng cho người dùng" }
+    Health:
+      type: object
+      additionalProperties: false
+      required: [status, version]
+      properties:
+        status: { type: string, const: ok }
+        version: { type: string }
+    TodoTitle:
+      type: string
+      description: Độ dài tính sau khi bỏ khoảng trắng ở hai đầu
+      minLength: 1
+      maxLength: 200
+    Todo:
+      type: object
+      additionalProperties: false
+      required: [id, title, done]
+      properties:
+        id: { type: integer, minimum: 1 }
+        title: { $ref: "#/components/schemas/TodoTitle" }
+        done: { type: boolean }
+    NewTodo:
+      type: object
+      required: [title]
+      properties:
+        title: { $ref: "#/components/schemas/TodoTitle" }
+    TodoChanges:
+      type: object
+      minProperties: 1
+      properties:
+        title: { $ref: "#/components/schemas/TodoTitle" }
+        done: { type: boolean }
+    FeedbackId:
+      type: string
+      pattern: "^FB-[1-9][0-9]*$"
+      examples: [FB-12]
+    NewFeedback:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string, minLength: 1, maxLength: 2000 }
+        email: { type: string, format: email, maxLength: 254 }
+        page: { type: string, description: "Đường dẫn trang đang mở, dài hơn 200 ký tự thì bị cắt" }
+    FeedbackReceipt:
+      type: object
+      additionalProperties: false
+      required: [id]
+      properties:
+        id: { $ref: "#/components/schemas/FeedbackId" }
+    Feedback:
+      type: object
+      additionalProperties: false
+      required: [id, message, page, appVersion, status, createdAt]
+      properties:
+        id: { $ref: "#/components/schemas/FeedbackId" }
+        message: { type: string }
+        page: { type: string }
+        appVersion: { type: string }
+        status: { type: string, enum: [pending, notified, done] }
+        createdAt: { type: string, format: date-time }
+    ReleaseReport:
+      oneOf:
+        - type: object
+          required: [status]
+          properties:
+            status: { type: string, const: success }
+        - type: object
+          required: [status, version]
+          properties:
+            status: { type: string, const: failed }
+            version: { type: string, minLength: 1, maxLength: 200 }
+    ReleaseResult:
+      type: object
+      additionalProperties: false
+      required: [completed]
+      properties:
+        completed:
+          type: array
+          items: { $ref: "#/components/schemas/FeedbackId" }

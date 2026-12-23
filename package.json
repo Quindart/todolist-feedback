@@ -10,16 +10,32 @@
     "start": "node src/server.ts",
     "dev": "node --env-file=.env.development --watch src/server.ts",
     "fake-slack": "node scripts/fake-slack.ts",
-    "lint": "tsc --noEmit",
-    "test": "node --test \"test/**/*.test.ts\""
+    "lint": "tsc --noEmit && tsc --noEmit -p web",
+    "test": "node --test \"test/**/*.test.ts\" && vitest run",
+    "dev:web": "vite",
+    "build": "vite build",
+    "api:gen": "npx -y -p openapi-typescript@7.13.0 -p typescript@5.9.3 openapi-typescript api.spec.yaml -o src/api.gen.ts"
   },
   "dependencies": {
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.6"
   },
   "devDependencies": {
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
     "@types/express": "^5.0.6",
     "@types/node": "^24.19.5",
-    "typescript": "^7.1.2"
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "ajv": "^8.20.0",
+    "jsdom": "^31.3.0",
+    "openapi-fetch": "^0.17.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
   }
 }

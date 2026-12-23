@@ -1,3 +1,4 @@
+import type { Schemas } from './api.ts';
 import { transaction, type Db } from './db.ts';
 import { enqueue } from './outbox.ts';
 
@@ -9,14 +10,7 @@ export interface FeedbackInput {
 }
 
 /** Dạng trả cho Hermes: cố ý không có email. */
-export interface PublicFeedback {
-  id: string;
-  message: string;
-  page: string;
-  appVersion: string;
-  status: 'pending' | 'notified' | 'done';
-  createdAt: string;
-}
+export type PublicFeedback = Schemas['Feedback'];
 
 export const formatId = (id: number): string => `FB-${id}`;
 

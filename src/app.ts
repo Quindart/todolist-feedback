@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import express, { type ErrorRequestHandler, type Express, type RequestHandler } from 'express';
 import { rateLimit } from 'express-rate-limit';
+import type { Reply } from './api.ts';
 import type { Db } from './db.ts';
 import { completeFeedback, createFeedback, escapeSlack, formatId, getFeedback, parseFeedback } from './feedback.ts';
 import { enqueue } from './outbox.ts';
@@ -49,19 +50,19 @@ const handleError: ErrorRequestHandler = (error, _req, res, _next) => {
 export function createApp({ db, hermesToken, deployerToken, release, now = Date.now }: AppOptions): Express {
   const app = express();
   app.disable('x-powered-by');
-  app.use(express.static(fileURLToPath(new URL('../public', import.meta.url))));
+  app.use(express.static(fileURLToPath(new URL('../dist', import.meta.url))));
   app.use(express.json({ limit: '16kb' }));
 
-  app.get('/health', (_req, res) => {
+  app.get('/health', (_req, res: Reply<'getHealth'>) => {
     db.prepare('SELECT count(*) FROM feedback').get();
     res.json({ status: 'ok', version: release.version });
   });
 
-  app.get('/api/todos', (_req, res) => {
+  app.get('/api/todos', (_req, res: Reply<'listTodos'>) => {
     res.json(listTodos(db));
   });
 
-  app.post('/api/todos', (req, res) => {
+  app.post('/api/todos', (req, res: Reply<'addTodo'>) => {
     const title = parseTitle(req.body?.title);
     if (title === undefined) {
       res.status(400).json({ error: 'Tên việc phải có từ 1 đến 200 ký tự' });
@@ -70,7 +71,7 @@ export function createApp({ db, hermesToken, deployerToken, release, now = Date.
     res.status(201).json(addTodo(db, title, now()));
   });
 
-  app.patch('/api/todos/:id', (req, res) => {
+  app.patch('/api/todos/:id', (req, res: Reply<'updateTodo'>) => {
     const { title: rawTitle, done } = (req.body ?? {}) as Record<string, unknown>;
     if (rawTitle === undefined && done === undefined) {
       res.status(400).json({ error: 'Cần có title hoặc done' });
@@ -91,7 +92,7 @@ export function createApp({ db, hermesToken, deployerToken, release, now = Date.
     else res.status(404).json({ error: 'Không tìm thấy' });
   });
 
-  app.delete('/api/todos/:id', (req, res) => {
+  app.delete('/api/todos/:id', (req, res: Reply<'deleteTodo'>) => {
     const id = parseId(req.params.id);
     if (id && deleteTodo(db, id)) res.status(204).end();
     else res.status(404).json({ error: 'Không tìm thấy' });
@@ -105,7 +106,7 @@ export function createApp({ db, hermesToken, deployerToken, release, now = Date.
     message: { error: 'Bạn gửi quá nhanh, hãy thử lại sau một phút' },
   });
 
-  app.post('/api/feedback', feedbackLimit, (req, res) => {
+  app.post('/api/feedback', feedbackLimit, (req, res: Reply<'sendFeedback'>) => {
     const input = parseFeedback(req.body, release.version);
     if ('error' in input) {
       res.status(400).json(input);
@@ -114,14 +115,14 @@ export function createApp({ db, hermesToken, deployerToken, release, now = Date.
     res.status(201).json({ id: formatId(createFeedback(db, input, now())) });
   });
 
-  app.get('/internal/feedback/:id', requireToken(hermesToken), (req, res) => {
+  app.get('/internal/feedback/:id', requireToken(hermesToken), (req, res: Reply<'getFeedback'>) => {
     const id = parseId(req.params.id);
     const feedback = id && getFeedback(db, id);
     if (feedback) res.json(feedback);
     else res.status(404).json({ error: 'Không tìm thấy' });
   });
 
-  app.post('/internal/releases', requireToken(deployerToken), (req, res) => {
+  app.post('/internal/releases', requireToken(deployerToken), (req, res: Reply<'reportRelease'>) => {
     const { status, version } = (req.body ?? {}) as Record<string, unknown>;
     if (status === 'success') {
       res.json({ completed: completeFeedback(db, release.feedbackIds, release.version, now()) });

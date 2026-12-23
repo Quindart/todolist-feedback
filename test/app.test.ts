@@ -8,6 +8,7 @@ import { createApp } from '../src/app.ts';
 import { openDb } from '../src/db.ts';
 import { nextDue } from '../src/outbox.ts';
 import { loadRelease } from '../src/release.ts';
+import { assertMatchesSpec, specRoutes } from './spec.ts';
 
 async function start(t: TestContext) {
   const db = openDb(':memory:');
@@ -19,8 +20,9 @@ async function start(t: TestContext) {
   await new Promise((resolve) => server.once('listening', resolve));
   t.after(() => server.close());
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  const call = (method: string, path: string, body?: unknown, token?: string) =>
-    fetch(base + path, {
+  // Mọi response trong file này đều được đối chiếu với api.spec.yaml.
+  const call = async (method: string, path: string, body?: unknown, token?: string) => {
+    const response = await fetch(base + path, {
       method,
       headers: {
         connection: 'close',
@@ -29,7 +31,10 @@ async function start(t: TestContext) {
       },
       body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body),
     });
-  return { db, call };
+    await assertMatchesSpec(method, path, response.clone());
+    return response;
+  };
+  return { app, db, call };
 }
 
 test('thêm, đánh dấu và xoá đúng việc được chọn', async (t) => {
@@ -110,19 +115,6 @@ test('đọc release.json', () => {
   rmSync(dir, { recursive: true });
 });
 
-test('trang chủ có header và footer', async (t) => {
-  const { call } = await start(t);
-  const html = await (await call('GET', '/')).text();
-  assert.match(html, /<header[\s>][\s\S]*<h1>Việc cần làm<\/h1>[\s\S]*<\/header>\s*<main>/);
-  assert.match(html, /<\/main>\s*<footer[\s>][\s\S]*href="#feedback"[\s\S]*<\/footer>/);
-});
-
-test('danh sách việc và phần góp ý nằm ở hai khung riêng', async (t) => {
-  const { call } = await start(t);
-  const html = await (await call('GET', '/')).text();
-  assert.match(html, /<section class="card"[^>]*>[\s\S]*id="add"[\s\S]*id="todos"[\s\S]*<\/section>\s*<section class="card[^"]*"[^>]*>[\s\S]*id="feedback"/);
-});
-
 test('sửa tên việc, giữ nguyên trạng thái và việc khác', async (t) => {
   const { call } = await start(t);
   for (const title of ['A', 'B']) await call('POST', '/api/todos', { title });
@@ -144,4 +136,18 @@ test('từ chối sửa với dữ liệu sai', async (t) => {
   }
   assert.equal((await call('PATCH', '/api/todos/9', { title: 'B' })).status, 404);
   assert.deepEqual(await (await call('GET', '/api/todos')).json(), [{ id: 1, title: 'A', done: false }]);
+});
+
+test('server và api.spec.yaml có cùng danh sách endpoint', async (t) => {
+  const { app } = await start(t);
+  const layers = app.router.stack as { route?: { path: string; stack: { method: string }[] } }[];
+  const routes = layers.flatMap(({ route }) =>
+    route ? [...new Set(route.stack.map(({ method }) => `${method.toUpperCase()} ${route.path.replace(/:(\w+)/g, '{$1}')}`))] : [],
+  );
+  assert.deepEqual(routes.sort(), specRoutes());
+});
+
+test('body quá lớn bị từ chối', async (t) => {
+  const { call } = await start(t);
+  assert.equal((await call('POST', '/api/todos', { title: 'x'.repeat(20_000) })).status, 413);
 });

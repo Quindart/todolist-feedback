@@ -1,10 +1,7 @@
+import type { Schemas } from './api.ts';
 import type { Db } from './db.ts';
 
-export interface Todo {
-  id: number;
-  title: string;
-  done: boolean;
-}
+export type Todo = Schemas['Todo'];
 
 const toTodo = (row: unknown): Todo => {
   const { id, title, done } = row as { id: number; title: string; done: number };
@@ -19,7 +16,7 @@ export function addTodo(db: Db, title: string, now: number): Todo {
   return toTodo(db.prepare('INSERT INTO todos (title, created_at) VALUES (?, ?) RETURNING id, title, done').get(title, now));
 }
 
-export function updateTodo(db: Db, id: number, { title, done }: { title?: string; done?: boolean }): Todo | undefined {
+export function updateTodo(db: Db, id: number, { title, done }: Schemas['TodoChanges']): Todo | undefined {
   const row = db
     .prepare('UPDATE todos SET title = coalesce(?, title), done = coalesce(?, done) WHERE id = ? RETURNING id, title, done')
     .get(title ?? null, done === undefined ? null : Number(done), id);

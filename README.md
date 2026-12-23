@@ -7,15 +7,21 @@ Khách gửi góp ý trên web, tin hiện ở Slack, agent sửa code và mở 
 
 ## Chạy trên máy dev
 
-Cần Node.js 24. Chạy hai lệnh ở hai terminal, rồi mở http://127.0.0.1:3000:
+Cần Node.js 24. Chạy `npm install`, rồi mỗi lệnh ở một terminal, sau đó mở http://127.0.0.1:5173:
 
 ```bash
-npm install
-npm run fake-slack
-npm run dev
+npm run fake-slack   # Slack giả
+npm run dev          # API, cổng 3000
+npm run dev:web      # giao diện React, tự tải lại khi sửa code
 ```
 
 Kiểm tra: `npm run lint && npm test`
+
+## API
+
+[api.spec.yaml](api.spec.yaml) là nguồn chuẩn của API. Muốn đổi API thì sửa file này trước, rồi chạy `npm run api:gen`
+để sinh lại `src/api.gen.ts` (không sửa tay). Server và giao diện trong `web/` dùng chung type này,
+nên chỗ nào chưa khớp thì `npm run lint` báo lỗi.
 
 ## Máy ảo
 

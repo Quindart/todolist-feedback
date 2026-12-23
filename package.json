@@ -1,0 +1,25 @@
+{
+  "name": "todolist-feedback",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/server.ts",
+    "dev": "node --env-file=.env.development --watch src/server.ts",
+    "fake-slack": "node scripts/fake-slack.ts",
+    "lint": "tsc --noEmit",
+    "test": "node --test \"test/**/*.test.ts\""
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^24.19.5",
+    "typescript": "^7.1.2"
+  }
+}

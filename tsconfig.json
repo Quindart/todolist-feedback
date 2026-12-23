@@ -12,5 +12,5 @@
     "erasableSyntaxOnly": true,
     "verbatimModuleSyntax": true
   },
-  "include": ["src", "test", "scripts", "vite.config.ts"]
+  "include": ["src", "bot", "test", "scripts", "vite.config.ts"]
 }

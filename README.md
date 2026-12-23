@@ -5,6 +5,7 @@ Khách gửi góp ý trên web, tin hiện ở Slack, agent sửa code và mở 
 - Thiết kế: [docs/superpowers/specs](docs/superpowers/specs/2026-12-23-feedback-to-deploy-design.md)
 - Luồng Slack: [docs/slack-workflow.md](docs/slack-workflow.md)
 - GitHub và máy ảo: [docs/github-vm-workflow.md](docs/github-vm-workflow.md)
+- Bot pull request trong Slack: [docs/pr-bot.md](docs/pr-bot.md)
 - Lấy key: [docs/step-setup-key.md](docs/step-setup-key.md)
 
 ## Chạy trên máy dev

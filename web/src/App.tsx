@@ -4,6 +4,13 @@ import { TodoList } from './TodoList.tsx';
 export function App() {
   return (
     <>
+      <nav aria-label="Điều hướng chính">
+        <div className="wrap">
+          <strong>Todolist</strong>
+          <a href="#tasks">Việc cần làm</a>
+          <a href="#feedback">Góp ý</a>
+        </div>
+      </nav>
       <header>
         <div className="wrap">
           <h1>Việc cần làm</h1>

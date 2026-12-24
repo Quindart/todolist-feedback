@@ -2,6 +2,10 @@
 * { box-sizing: border-box; }
 body { margin: 0; font: 16px/1.5 system-ui, sans-serif; background: var(--page); color: var(--ink); }
 #root { min-height: 100vh; display: flex; flex-direction: column; }
+nav { background: var(--header); border-bottom: 1px solid var(--line); }
+nav .wrap { display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; }
+nav strong { margin-right: auto; }
+nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); }
 header { background: var(--header); color: var(--ink); }
 header .wrap { padding-block: 32px 72px; }
 header p { margin: 8px 0 0; opacity: .85; }

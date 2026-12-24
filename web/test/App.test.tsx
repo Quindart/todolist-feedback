@@ -134,3 +134,13 @@ test('báo khi chưa có việc nào', async () => {
   render(<App />);
   expect(await screen.findByText('Chưa có việc nào.')).toBeTruthy();
 });
+
+test('navbar có tên trang và link tới hai khung (FB-8)', async () => {
+  await open();
+  const nav = within(screen.getByRole('navigation', { name: 'Điều hướng chính' }));
+  expect(nav.getByText('Todolist')).toBeTruthy();
+  for (const name of ['Việc cần làm', 'Góp ý']) {
+    const href = nav.getByRole('link', { name }).getAttribute('href')!;
+    expect(document.querySelector(`main ${href}`)).not.toBeNull();
+  }
+});

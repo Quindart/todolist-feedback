@@ -46,7 +46,7 @@ export function TodoList() {
   }
 
   return (
-    <section className="card" aria-label="Danh sách việc">
+    <section id="tasks" className="card" aria-label="Danh sách việc">
       <form id="add" onSubmit={add}>
         <label htmlFor="title">Việc mới</label>
         <div className="line">
